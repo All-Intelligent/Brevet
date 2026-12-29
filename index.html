@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Objectif brevet</title>
+<meta name="description" content="Réviser le brevet 2027, série générale : fiches, QCM, exercices et brevets blancs corrigés.">
+<meta name="theme-color" content="#FFE14D">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/logo-192.png">
+<link rel="apple-touch-icon" href="icons/logo-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="ouv" aria-hidden="true"><div><img src="img/logo.webp" width="720" height="720" alt=""><p>Révision de brevet</p></div></div>
+<script>try{if(sessionStorage.ouv)document.getElementById("ouv").remove();sessionStorage.ouv=1}catch(e){}</script>
+<div id="app"></div>
+<div id="bas"><div id="outils"><button id="voix" type="button" role="switch" data-act="rlire"></button><button id="barg" type="button" data-act="barplace" aria-label="Déplacer les onglets" title="Déplacer les onglets"></button><button id="barb" type="button" data-act="barre"></button></div>
+<nav id="nav" aria-label="Menu principal"></nav></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg" aria-labelledby="dlgt"><div>
+  <h2 id="dlgt">Qu’est-ce qui te gêne ?</h2>
+  <button class="btn gris" data-act="sig">La réponse me semble fausse</button>
+  <button class="btn gris" data-act="sig">Je ne comprends pas</button>
+  <button class="btn gris" data-act="sig">Il y a une faute ou un bug</button>
+  <button class="lienb" data-act="fermer">Annuler</button>
+</div></dialog>
+<dialog id="dlgmic" aria-labelledby="dlgmt"><div>
+  <h2 id="dlgmt">Répondre à voix haute ?</h2>
+  <p>Pour comprendre ta voix, le navigateur peut l’envoyer à son éditeur, par exemple Google avec Chrome. L’application, elle, n’enregistre pas ta voix.</p>
+  <p>L’écoute commence seulement quand tu touches le bouton. Ne dis ni ton nom, ni ton adresse. Demande l’accord d’un parent avant d’accepter.</p>
+  <p>Tu peux tout arrêter dans Réglages.</p>
+  <button class="btn" data-act="micoui">Nous sommes d’accord</button>
+  <button class="btn gris" data-act="micnon">Non, je réponds avec les boutons</button>
+</div></dialog>
+<section id="calc" role="dialog" aria-label="Calculatrice" hidden></section>
+<dialog id="dlgbar" aria-labelledby="dlgbt"><div><h2 id="dlgbt">Barre d’onglets</h2><div id="dlgbc"></div><button class="btn" data-act="barfin">Terminé</button></div></dialog>
+<noscript>Cette application a besoin de JavaScript.</noscript>
+<script src="content/chapitres.js"></script>
+<script src="content/sources.js"></script>
+<script src="content/liens.js"></script>
+<script src="content/niveaux.js"></script>
+<script src="content/maths.js"></script>
+<script src="content/francais.js"></script>
+<script src="content/svt.js"></script>
+<script src="content/histoire-geo.js"></script>
+<script src="content/emc.js"></script>
+<script src="content/physique-chimie.js"></script>
+<script src="content/technologie.js"></script>
+<script src="content/plus-maths.js"></script>
+<script src="content/plus-francais.js"></script>
+<script src="content/plus-svt.js"></script>
+<script src="content/plus-histoire.js"></script>
+<script src="content/plus-physique.js"></script>
+<script src="content/plus-extraits.js"></script>
+<script src="content/grilles.js"></script>
+<script src="content/schemas.js"></script>
+<script src="content/automatismes.js"></script>
+<script src="content/methode.js"></script>
+<script src="content/brevets.js"></script>
+<script src="content/intrus.js"></script>
+<script src="content/indices.js"></script>
+<script src="content/serie-maths.js"></script>
+<script src="content/serie-svt.js"></script>
+<script src="content/serie-francais.js"></script>
+<script src="content/serie-histoire.js"></script>
+<script src="content/serie-physique.js"></script><script src="content/multi-svt.js"></script><script src="content/multi-histoire.js"></script><script src="content/multi-autres.js"></script>
+<script src="content/resumes.js"></script>
+<script src="content/cartes.js"></script>
+<script src="content/figures.js"></script>
+<script src="js/util.js"></script>
+<script src="js/tenues.js"></script>
+<script src="js/baghera.js"></script>
+<script src="js/moteur.js"></script>
+<script src="js/donnees.js"></script>
+<script src="js/vues.js"></script>
+<script src="js/plus.js"></script><script src="js/revisions.js"></script>
+<script src="js/resumes.js"></script>
+<script src="js/images.js"></script>
+<script src="js/calcul.js"></script>
+<script src="js/examen.js"></script>
+<script src="js/reglages.js"></script>
+<script src="js/aides.js"></script>
+<script src="js/jeux.js"></script>
+<script src="js/onglets.js"></script>
+<script src="js/reprise.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
