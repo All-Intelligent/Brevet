@@ -175,7 +175,9 @@ dialog{border:0;border-radius:24px;padding:22px;width:min(92vw,430px);color:var(
   @keyframes tete{30%,60%{transform:rotate(7deg)}}@keyframes coucou{30%{transform:rotate(-6deg)}65%{transform:rotate(6deg)}}@keyframes cligne2{0%,30%,55%,85%,100%{opacity:0}38%,48%,64%,76%{opacity:1}}
   @keyframes etire{40%,60%{transform:scale(.96,1.05)}80%{transform:scale(1.03,.97)}}@keyframes calin{25%,75%{transform:rotate(8deg) translateY(10px)}50%{transform:rotate(3deg) translateY(4px)}}@keyframes calinyeux{0%,8%,92%,100%{opacity:0}16%,84%{opacity:1}}@keyframes coeur{0%{opacity:0;transform:translateY(60px) scale(.3)}35%,65%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-70px)}}@keyframes reveil{0%{transform:scale(1.12,.6)}45%{transform:scale(.94,1.08)}75%{transform:scale(1.03,.97)}}
 }
-.mince .hero .bag{height:84px;margin-right:-6px}.mince .hero h1{font-size:26px}
+/* Baghera dans l'en-tête : même taille que le chat de l'appli CM2, posée sur le bord du bandeau. */
+.hero .bag{height:clamp(140px,39vw,210px);width:auto;max-width:44vw;margin-top:-14px}.hero .bag .film{transform:translateX(-70px)}.hero>.row{align-items:flex-end}.hero>.row .grow{align-self:center}.hero>.row:last-child .bag{margin-bottom:-16px}
+.mince .hero .bag{height:120px;margin-right:-6px}.mince .hero h1{font-size:26px}
 .mince .chl{flex-wrap:wrap;justify-content:flex-start}.mince .chl>span{overflow-wrap:anywhere}
 
 /* Barre d'onglets : quatre places possibles, ou masquée (js/onglets.js). */
