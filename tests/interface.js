@@ -96,6 +96,17 @@ let n = 0, ko = 0, titre = ''; const ok = (c, t) => { n++; if (!c) { ko++; conso
         const t = E.z.l.length * (Math.round((E.x.max - E.x.min) / E.x.pas) + 1); if (L.pts.length !== t || document.querySelectorAll('.labtab tbody tr').length !== t) pb.push('tableau ' + E.id); if (document.querySelectorAll('.labg > circle, .labg > rect, .labg > path[stroke="#fff"]').length !== t) pb.push('points du graphique ' + E.id); if (+q('#labx').value !== L.x) pb.push('curseur ' + E.id); q('[data-act=labnote]').click(); if (L.pts.length !== t) pb.push('mesure en double ' + E.id);
         q(`[data-act=labconc][data-i="${bon ? 0 : 2}"]`).click(); if (!q('.cor.' + (bon ? 'ok' : 'ko'))) pb.push('conclusion ' + E.id); if (/undefined|NaN/.test(q('#app').textContent)) pb.push('texte ' + E.id);
       }
+      for (const M of ANIMS) {
+        nb++; location.hash = '#/labo'; await att(25); L = null; location.hash = '#/labo/' + M.id; await att(40);
+        for (let v = 0; v <= 100; v += 2) { const s = q('#labt'); s.value = v; s.dispatchEvent(new Event('input', { bubbles: true })); nb++; if (/NaN|undefined|Infinity/.test(q('#labs').innerHTML)) pb.push('film ' + M.id + ' ' + v); if (q('#filmt').textContent.length < 20) pb.push('légende ' + M.id + ' ' + v); }
+        document.querySelectorAll('[data-act=filmpas]')[1].click(); if (Math.round(L.t) !== M.pas[1][0]) pb.push('étape ' + M.id); q('[data-act=filmjoue]').click(); await att(250); if (!(L.t > M.pas[1][0])) pb.push('lecture ' + M.id); q('[data-act=filmjoue]').click(); const t0 = L.t; await att(80); if (L.t !== t0) pb.push('pause ' + M.id);
+        q('[data-act=filmrep][data-i="0"]').click(); if (!q('.cor.ok') || /undefined|NaN/.test(q('#app').textContent)) pb.push('question ' + M.id);
+      }
+      for (let k = 0; k < 40; k++) {
+        nb++; location.hash = '#/labo'; await att(8); L = null; location.hash = '#/labo/seisme'; await att(12); if (q('[data-act=sisver]')) pb.push('séisme : vérifier trop tôt');
+        for (let i = 0; i < 3; i++) { q(`[data-act=sissta][data-i="${i}"]`).click(); const s = q('#labd'), d = sisDist(i), e = Math.round(d / 8); if (d < 40 || e * 8 > 320 || Math.abs(e * 8 - d) > 4.01) pb.push('séisme : distance ' + d); s.value = e * 8 + (k % 2 && i === 2 ? 48 : 0); s.dispatchEvent(new Event('input', { bubbles: true })); q('[data-act=sisok]').click(); }
+        q('[data-act=sisver]').click(); if (!!L.fini === !!(k % 2)) pb.push('séisme : vérification ' + k); if (/NaN|undefined/.test(q('#app').innerHTML)) pb.push('séisme : texte');
+      }
       if (S.log.length) pb.push('le labo ne doit rien noter'); return { pb, nb };
     });
     n += r.nb; r.pb.slice(0, 12).forEach(x => ok(0, x)); await p.context().close();
@@ -103,7 +114,7 @@ let n = 0, ko = 0, titre = ''; const ok = (c, t) => { n++; if (!c) { ko++; conso
 
   for (const w of [320, 360, 1280]) await partie(`Toutes les pages à ${w} pixels de large`, async () => {
     const p = await ouvrir({ viewport: { width: w, height: 740 } }); await tout(p);
-    const H = await p.evaluate(court => [...TABS.map(t => t[0]), 'evaluer', 'oral', 'aide', 'semaine', 'revisions', 'jeux', 'schemas', 'labo', ...LABO.map(x => 'labo/' + x.id), ...Object.keys(MATIERES).flatMap(m => ['matiere/' + m, 'progres/' + m, 'resume/' + m, 'videos/' + m]), ...METHODES.map(m => 'methode/' + m.id), ...Object.keys(CH).filter((_, i) => !court || i % 4 === 0).flatMap(i => ['ch/' + i, 'fiche/' + i]), 'qcm/zzz', 'inconnu', '%E0%A4%A'], w !== 360);
+    const H = await p.evaluate(court => [...TABS.map(t => t[0]), 'evaluer', 'oral', 'aide', 'semaine', 'revisions', 'jeux', 'schemas', 'labo', ...[...LABO, ...ANIMS].map(x => 'labo/' + x.id), 'labo/seisme', ...Object.keys(MATIERES).flatMap(m => ['matiere/' + m, 'progres/' + m, 'resume/' + m, 'videos/' + m]), ...METHODES.map(m => 'methode/' + m.id), ...Object.keys(CH).filter((_, i) => !court || i % 4 === 0).flatMap(i => ['ch/' + i, 'fiche/' + i]), 'qcm/zzz', 'inconnu', '%E0%A4%A'], w !== 360);
     for (const h of H) { await aller(p, h, 12); const t = await p.evaluate(() => ({ trop: document.documentElement.scrollWidth - innerWidth, x: /undefined|NaN|\[object/.test(document.querySelector('#app').textContent), v: document.querySelector('main')?.children.length })); ok(t.trop <= 0 && !t.x && t.v, h + ' ' + JSON.stringify(t)); }
     ok(await p.locator('#nav a:visible').count() === await p.evaluate(() => TABS.length), 'tous les onglets sont visibles'); await p.context().close();
   });
