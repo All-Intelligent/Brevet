@@ -2,7 +2,7 @@
    Elles sont gardées sur l'appareil, à part des progrès (qui, eux, sont enregistrés à chaque réponse). */
 const CLE_P = CLE + '-pauses', MAXP = 6, VIEP = 30 * 864e5;
 let PAUSES = { series: [], exos: {}, sch: {}, jeu: {} };
-const exoEntame = x => !!(x && (x.i > 0 || x.r || ((x.v || '') + (x.br || '')).trim())), schEntame = z => !!z && (Object.keys(z.ok).length + Object.keys(z.err).length > 0) && Object.keys(z.ok).length < SCHEMAS[z.n][4].length, jeuEntame = j => !!j && !j.fini && !j.vu && j.r == null && !j.n?.includes(j.but) && (j.serie > 0 || j.o?.length > 0 || j.hist?.length > 0);
+const exoEntame = x => !!(x && (x.i > 0 || x.r || ((x.v || '') + (x.br || '')).trim())), schEntame = z => !!z && (Object.keys(z.ok).length + Object.keys(z.err).length > 0) && Object.keys(z.ok).length < SCHEMAS[z.n][4].length, jeuEntame = j => !!j && !j.fini && !j.vu && j.r == null && !j.n?.includes(j.but) && (j.serie > 0 || j.o?.length > 0 || j.p?.some(Boolean) || j.hist?.length > 0);
 /* L'ordre des questions suivantes est fixé au moment de la pause, pour pouvoir le garder. */
 function figer(q) { if (q.suite) return; const max = q.total ? q.total - q.i : 40, orig = q.next, l = []; while (l.length < max) { const it = orig(); if (!it) break; l.push(it); } q.suite = l; q.next = () => q.suite.shift() || (q.total ? null : orig?.() || null); }
 function pauser() { /* la série affichée passe en pause si au moins une réponse a été donnée */
@@ -27,7 +27,7 @@ function retrouverPauses() {
   try { PAUSES.series = [av, ...(d.series || [])].filter(Boolean).map(q => { try { return ranimer(q); } catch { return null; } }).filter(Boolean).slice(0, MAXP); } catch { PAUSES.series = []; }
   pour(d.exos, (k, x) => { if (CONTENU[k]?.exos[x.i] && x.id === k) PAUSES.exos[k] = x; });
   pour(d.sch, (k, z) => { if (SCHEMAS[k]?.[2] === z.t && z.n === +k && z.ch && SCHEMAS[k][4].every(p => z.ch.includes(p[2]))) PAUSES.sch[k] = z; });
-  pour(d.jeu, (k, j) => { if (!JEUX[k] || j.k !== k) return; if (k === 'ordre') { const x = ORDRES.find(o => JSON.stringify(o) === JSON.stringify(j.x)), m = l => l.map(e => x[2].find(y => y[0] === e[0])); if (!x) return; j = { ...j, x, c: m(j.c), o: m(j.o) }; } if (k === 'intrus') { const x = INTRUS.find(o => o.ex === j.x.ex), c = x && j.c.map(e => [...x.l, x.x].find(y => y.a === e.a)); if (!x || c.some(e => !e)) return; j = { ...j, x, c }; } PAUSES.jeu[k] = j; });
+  pour(d.jeu, (k, j) => { if (!JEUX[k] || j.k !== k) return; if (k === 'ordre') { const x = ORDRES.find(o => JSON.stringify(o) === JSON.stringify(j.x)), m = l => l.map(e => x[2].find(y => y[0] === e[0])); if (!x) return; j = { ...j, x, c: m(j.c), o: m(j.o) }; } if (k === 'intrus') { const x = INTRUS.find(o => o.ex === j.x.ex), c = x && j.c.map(e => [...x.l, x.x].find(y => y.a === e.a)); if (!x || c.some(e => !e)) return; j = { ...j, x, c }; } if (k === 'schema' && !(SCHEMAS[j.sn]?.[2] === j.t && Array.isArray(j.p) && j.p.length === SCHEMAS[j.sn][4].length && SCHEMAS[j.sn][4].every(p => j.c?.includes(p[2])))) return; PAUSES.jeu[k] = j; });
   try { localStorage.removeItem(CLE + '-serie'); } catch { /* stockage bloqué */ }
 }
 

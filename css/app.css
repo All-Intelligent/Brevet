@@ -242,3 +242,4 @@ html{overscroll-behavior-x:none}.autres summary{font-weight:700}.autres .une{pad
 /* Pas encore vu en classe */
 dialog.choixnv{width:min(92vw,430px)}dialog.choixnv .btn{width:100%}dialog.choixnv h2{flex:none}
 .nonvu{background:#fff;color:var(--ink);border:2px solid var(--line);border-radius:99px;padding:8px 16px;min-height:44px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.sch .mis .r{fill:#5B6BD6}.sch .ko .r{fill:var(--ko)}.filtres .jr{font-weight:400;padding:4px 14px}.mots{justify-content:center}.mots .jr:disabled{opacity:.35}.ordre span b+small{margin-top:2px}

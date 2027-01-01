@@ -67,6 +67,25 @@ let n = 0, ko = 0, titre = ''; const ok = (c, t) => { n++; if (!c) { ko++; conso
     await p.context().close();
   });
 
+  await partie('Mini-jeu « Schéma muet »', async () => {
+    const p = await ouvrir(); await tout(p); await aller(p, 'jeu/schema', 60);
+    const r = await p.evaluate(async () => {
+      const pb = [], q = s => document.querySelector(s), att = ms => new Promise(r => setTimeout(r, ms)); let nb = 0;
+      for (const [f] of THEMES_S) { if (!MUETS.some(x => !f || x.f.includes(f))) pb.push('thème vide ' + f); q(`[data-act=jeusf][data-f="${f}"]`).click(); if (J.f !== f || (f && !MUETS.find(x => x.i === J.sn).f.includes(f))) pb.push('filtre ' + f); nb++; }
+      for (const x of MUETS) for (const juste of [true, false]) {
+        nb++; const s = SCHEMAS[x.i]; J = { ...muet(''), sn: x.i, t: s[2], c: melange([...s[4].map(p => p[2]), ...s[5]]), p: s[4].map(() => null), a: 0 }; PAUSES.jeu.schema = J; rendu(true);
+        const voulu = s[4].map(p => p[2]); if (!juste) voulu[0] = s[5][0];
+        for (const v of voulu) { if (q('[data-act=jeusv]')) pb.push('vérifier trop tôt ' + s[2]); q(`[data-act=jeusm][data-i="${J.c.indexOf(v)}"]`).click(); }
+        if (!q('[data-act=jeusv]')) { pb.push('pas de bouton vérifier ' + s[2]); continue; }
+        q('.ordre [data-i="1"]').click(); if (J.p[1] !== null || J.a !== 1) pb.push('enlever une légende ' + s[2]); q(`[data-act=jeusm][data-i="${J.c.indexOf(voulu[1])}"]`).click();
+        q('[data-act=jeusv]').click(); if (!!J.gagne !== juste || document.querySelectorAll('.sch .num.ko').length !== (juste ? 0 : 1)) pb.push('correction ' + s[2] + ' ' + juste); if (/undefined|NaN|null/.test(q('#app').textContent)) pb.push('texte ' + s[2]);
+      }
+      if (S.log.length) pb.push('le jeu ne doit rien noter'); q('[data-act=jeunv]').click(); q('[data-act=jeusm]').click(); garderPauses(); return { pb, nb, t: J.t, p: J.p.filter(Boolean).length };
+    });
+    n += r.nb; r.pb.forEach(x => ok(0, x)); await p.reload(); await aller(p, 'autrement', 60); await aller(p, 'jeu/schema', 60);
+    ok(await p.evaluate(t => J.t === t && J.p.filter(Boolean).length === 1, r.t), 'partie reprise après fermeture'); await p.context().close();
+  });
+
   for (const w of [320, 360, 1280]) await partie(`Toutes les pages à ${w} pixels de large`, async () => {
     const p = await ouvrir({ viewport: { width: w, height: 740 } }); await tout(p);
     const H = await p.evaluate(court => [...TABS.map(t => t[0]), 'evaluer', 'oral', 'aide', 'semaine', 'revisions', 'jeux', 'schemas', ...Object.keys(MATIERES).flatMap(m => ['matiere/' + m, 'progres/' + m, 'resume/' + m, 'videos/' + m]), ...METHODES.map(m => 'methode/' + m.id), ...Object.keys(CH).filter((_, i) => !court || i % 4 === 0).flatMap(i => ['ch/' + i, 'fiche/' + i]), 'qcm/zzz', 'inconnu', '%E0%A4%A'], w !== 360);
