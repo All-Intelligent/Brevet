@@ -7,7 +7,7 @@ const resume = D => `${pl(Object.keys(D.seen).length, 'chapitre vu', 'chapitres 
 const noterSauve = () => { S.pref.sauve = Date.now(); save(); if (location.hash.startsWith('#/reglages')) rendu(true); };
 const agoSauve = () => S.pref.sauve ? Math.max(0, Math.round((Date.now() - S.pref.sauve) / 864e5)) : null;
 const rappelSauve = () => { const j = agoSauve(); return S.log.length >= 100 && (j == null || j > 30) ? `<p class="info">${j == null ? 'Tes progrès ne sont enregistrés que sur cet appareil.' : `Ta dernière sauvegarde date de ${j} jours.`} <a href="#/reglages/copie">En faire une copie</a></p>` : ''; };
-const vierge = D => !D.log.length && !Object.keys(D.seen).length && !Object.keys(D.exam).length && !Object.keys(D.notes).length;
+const vierge = D => !D.log.length && !aTrie(D) && !Object.keys(D.exam).length && !Object.keys(D.notes).length;
 function telecharger(nom, txt, type) { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([txt], { type })); a.href = u; a.download = nom; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4); }
 const fichierProgres = () => new File([exporter()], 'progres-brevet-' + jour() + '.txt', { type: 'text/plain' });
 const peutPartager = () => { try { return !!navigator.canShare?.({ files: [new File(['x'], 'x.txt', { type: 'text/plain' })] }); } catch { return false; } };

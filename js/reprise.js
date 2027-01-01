@@ -8,7 +8,7 @@ function figer(q) { if (q.suite) return; const max = q.total ? q.total - q.i : 4
 function pauser() { /* la série affichée passe en pause si au moins une réponse a été donnée */
   if (!Q?.it || Q.termine || !Q.res.length) return; if (Q.fin) Q.reste = Math.max(1000, Q.fin - Date.now()); figer(Q); Q.le = Date.now(); PAUSES.series = [Q, ...PAUSES.series.filter(s => s !== Q)].slice(0, MAXP);
 }
-function reprendreSerie(q, remplace) { PAUSES.series = PAUSES.series.filter(s => s !== q); Q = q; if (Q.fin) Q.fin = Date.now() + Q.reste; aller('quiz', remplace); }
+function reprendreSerie(q, remplace) { PAUSES.series = PAUSES.series.filter(s => s !== q); Q = q; if (Q.fin) Q.fin = Date.now() + Q.reste; verifierReprise(Q); aller('quiz', remplace); }
 function garderPauses(avecQ) {
   const f = (o, ok) => Object.fromEntries(Object.entries(o).filter(([, v]) => ok(v))); let s = PAUSES.series;
   if (avecQ && Q?.it && !Q.termine && Q.res.length) { figer(Q); s = [{ ...Q, le: Date.now(), reste: Q.fin ? Math.max(1000, Q.fin - Date.now()) : 0 }, ...s]; }

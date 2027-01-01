@@ -2,10 +2,11 @@
 
 Application web de révision du brevet 2027 (DNB, série générale), pour un usage familial.
 
-- **Matières** : cocher les chapitres déjà vus en classe, voir la part du programme vue, puis faire une courte évaluation de départ. Un bouton ajoute les nouveaux chapitres.
+- **Matières** : tout le programme est coché au départ ; décocher les chapitres pas encore vus en classe, voir la part du programme vue, puis faire une courte évaluation de départ. Un bouton ajoute les nouveaux chapitres.
 - **Réviser** : Flash (5 ou 10 min), séance (30 min ou 1 h), chapitres.
 - **Réviser autrement** (onglet « Autrement ») : « Mes erreurs », automatismes, maths intensif, calendrier, méthode, schémas, oral, bilan de la semaine. Trois mini-jeux non notés : le compte est bon, l’intrus, dans l’ordre (`js/jeux.js`). L’intrus se joue avec 112 dessins faits pour l’application (`content/intrus.js`).
 - **Valider** : un appui choisit une réponse, « Valider » la compte. Après une erreur, un rappel du cours s’affiche avec la fiche, qui s’ouvre par-dessus la question. Pendant une évaluation, ces rappels attendent le bilan ; dans un brevet blanc, la correction.
+- **Pas encore vu en classe** (`js/nonvu.js`) : au-dessus d’une question ou d’un exercice, ce bouton change seulement la question, ou retire tout le chapitre pour l’instant. Les questions du chapitre retiré sont alors remplacées par d’autres, prises dans les chapitres cochés (même matière d’abord). Rien n’est compté comme une erreur. `S.seen` et `S.non` gardent la date de chaque choix.
 - **Plusieurs bonnes réponses** (`content/multi-*.js`, 198 questions) : cinq cases, deux ou trois justes, et une explication pour chacune. Score : (cases justes cochées − cases fausses cochées) ÷ nombre de réponses justes, jamais sous zéro (`pointsMulti`, `js/moteur.js`). Une réponse incomplète va dans « Mes erreurs » et « Mes révisions ».
 - **Mes révisions** (`js/revisions.js`, dans « Autrement ») : ces rappels, par matière et par chapitre, sans doublon. Ils sont choisis d’après les mots communs entre la question et la fiche (`cleRappel`, `js/moteur.js`) et enregistrés dans `S.rev`. Ne pas changer l’ordre des lignes d’une fiche : les rappels pointent vers leur numéro.
 - **Activités en pause** (`js/reprise.js`) : séries, évaluations, exercices, schémas, mini-jeux, séance et brevets blancs se reprennent, même après la fermeture de l’application. Une carte « En pause » le propose.

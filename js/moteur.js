@@ -1,6 +1,6 @@
 /* Données de l'élève (gardées sur l'appareil), niveaux, choix des questions, calendrier. */
 const CLE = 'brevet-v1';
-const VIDE = () => ({ seen: {}, log: [], err: {}, niv: {}, et: {}, exam: {}, notes: {}, diag: {}, plan: null, tour: { b: 0, m: 0 }, rep: [], pref: { cible: '', jours: [1, 3, 6], min: 30 }, seance: null, oral: {}, rev: {} });
+const VIDE = () => ({ seen: {}, non: {}, log: [], err: {}, niv: {}, et: {}, exam: {}, notes: {}, diag: {}, plan: null, tour: { b: 0, m: 0 }, rep: [], pref: { cible: '', jours: [1, 3, 6], min: 30 }, seance: null, oral: {}, rev: {} });
 let S = VIDE(), saveOK = true, alerteSauve = null; /* alerteSauve : prévient dès que la sauvegarde se bloque (app.js) */
 try { S = { ...S, ...JSON.parse(localStorage.getItem(CLE) || '{}') }; } catch { saveOK = false; }
 /* Un champ abîmé reprend sa valeur vide, sans bloquer l'application ni toucher aux autres. Les données d'origine sont copiées avant. */
@@ -12,6 +12,12 @@ const save = () => { if (S.log.length > 4000) S.log = S.log.slice(-4000); try { 
 /* Index des chapitres */
 const CH = {};
 for (const m in MATIERES) for (const [t, l] of MATIERES[m].themes) for (const [id, nom] of l) CH[id] = { id, nom, mat: m, theme: t };
+/* Au départ, tout le programme est coché : l'élève décoche ce qu'elle n'a pas encore vu. S.seen[id] = 2 : coché d'office ; sinon, la date du choix.
+   S.non[id] : date à laquelle elle a décoché. Une élève qui avait déjà coché ses chapitres garde son choix. */
+const DOFFICE = 2, aTrie = D => Object.keys(D.non).length > 0 || Object.values(D.seen).some(t => t !== DOFFICE);
+const toutCocher = () => { if (!S.log.length && !Object.keys(S.seen).length && !Object.keys(S.non).length) Object.keys(CH).forEach(c => { S.seen[c] = DOFFICE; }); };
+toutCocher();
+const retire = id => !S.seen[id] && !!S.non[id]; /* décoché par l'élève : ses questions ne reviennent pas d'elles-mêmes */
 const chMat = m => Object.values(CH).filter(c => c.mat === m);
 const vus = m => Object.values(CH).filter(c => S.seen[c.id] && (!m || c.mat === m));
 const vusOK = m => vus(m).filter(c => CONTENU[c.id]);
@@ -103,7 +109,7 @@ function fileDiag(m, chs, n) {
   };
 }
 const fileListe = l => { l = l.slice(); return () => l.shift() || null; };
-const erreursDues = () => Object.keys(S.err).filter(i => S.err[i].d <= jour() && itemId(i));
+const erreursDues = () => Object.keys(S.err).filter(i => S.err[i].d <= jour() && !retire(i.split(':')[0]) && itemId(i));
 /* Du chapitre le plus fragile au plus solide. Un chapitre jamais testé compte comme moyen. */
 const priorite = m => { const r = {}; return vusOK(m).sort((a, b) => (r[a.id] ??= (maitrise(a.id) ?? .55) + Math.random() * .01) - (r[b.id] ??= (maitrise(b.id) ?? .55) + Math.random() * .01)); };
 

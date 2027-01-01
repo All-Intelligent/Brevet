@@ -1,5 +1,5 @@
 /* Version, fichier d'agenda (.ics) et fichier de transfert des progrès. Aucun envoi : tout se passe sur l'appareil. */
-const APP = { v: '4.0', d: '2026-12-29' }; /* à changer à chaque publication, avec VERSION dans sw.js */
+const APP = { v: '4.1', d: '2027-01-01' }; /* à changer à chaque publication, avec VERSION dans sw.js */
 
 /* Agenda : un événement par jour de révision, et un par épreuve blanche. L'identifiant ne change pas d'un fichier à l'autre. */
 const icsTexte = t => String(t).replace(/\\/g, '\\\\').replace(/([;,])/g, '\\$1').replace(/\r?\n/g, '\\n');
@@ -27,7 +27,7 @@ const _o = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, _l = v
 const _f = (o, ok, f) => Object.fromEntries(Object.entries(_o(o)).filter(([k, v]) => ok(k, v)).map(([k, v]) => [k, f ? f(v) : v]));
 function nettoyer(D) {
   D = _o(D); const N = VIDE(), axeOK = k => typeof k === 'string' && /^[a-z]{2}$/.test(k), id = /^\d+-\d+$/;
-  N.ver = 2; N.seen = _f(D.seen, (k, v) => _c(k) && _t(v) && v > 0);
+  N.ver = 2; N.seen = _f(D.seen, (k, v) => _c(k) && _t(v) && v > 0); N.non = _f(D.non, (k, v) => _c(k) && _t(v) && v > 0 && !N.seen[k]);
   N.log = _l(D.log).filter(x => x && _t(x.d) && _n(x.s, 0, 1) && (x.c == null || _c(x.c)) && (x.k == null || axeOK(x.k))).slice(-4000).map(x => ({ d: x.d, c: x.c, k: x.k, s: x.s, src: String(x.src ?? '').slice(0, 20), n: _n(x.n, 0, 3) ? x.n : 0, ...(Number.isInteger(x.i) && x.i >= 0 && x.i < 99 ? { i: x.i } : {}), ...(['s', 'l', 'c'].includes(x.w) ? { w: x.w } : {}) }));
   N.err = _f(D.err, (k, v) => /^\w+:\d+$/.test(k) && _c(k.split(':')[0]) && _d(v?.d) && _n(v.n, 0, 2), v => ({ d: v.d, n: v.n }));
   N.niv = _f(D.niv, (k, v) => _c(k) && [1, 2, 3].includes(v?.l), v => ({ l: v.l, s: _n(v.s, -2, 2) ? v.s : 0 }));
@@ -53,12 +53,17 @@ function lireTransfert(txt) {
 /* Réunir : A est cet appareil, B le fichier. Aucune réponse n'est perdue, aucune n'est comptée deux fois. */
 /* Une épreuve finie d'un côté et pas de l'autre : c'est l'élève qui choisit (par défaut, celle qui est finie). */
 const conflits = (A, B) => Object.keys(B.exam).filter(k => A.exam[k] && (A.exam[k].etat === 'fini') !== (B.exam[k].etat === 'fini'));
+/* Chapitres cochés : le dernier choix l'emporte. Un chapitre coché d'office ne compte pas contre un appareil où l'élève ne l'a pas coché. */
+function reunirVus(R, A, B) {
+  R.seen = {}; R.non = {}; const rempli = X => Object.keys(X.seen).length + Object.keys(X.non).length > 0;
+  for (const c in CH) { const s = Math.max(A.seen[c] || 0, B.seen[c] || 0), n = Math.max(A.non[c] || 0, B.non[c] || 0); if (s === DOFFICE ? !n && [A, B].every(X => X.seen[c] || !rempli(X)) : s && s >= n) R.seen[c] = s; else if (n) R.non[c] = n; }
+}
 function reunir(A, B, choix = {}) {
   const R = JSON.parse(JSON.stringify(A)), cle = x => [x.d, x.c, x.k, x.s, x.src].join('|'), nbr = {};
   A.log.forEach(x => { nbr[cle(x)] = (nbr[cle(x)] || 0) + 1; });
   R.log = [...R.log, ...B.log.filter(x => !(nbr[cle(x)]-- > 0))].sort((a, b) => a.d - b.d);
   const der = (S, c) => S.log.reduce((m, l) => l.c === c && l.d > m ? l.d : m, 0);
-  R.seen = { ...B.seen, ...A.seen }; for (const c in B.niv) if (!A.niv[c] || der(B, c) > der(A, c)) R.niv[c] = B.niv[c];
+  reunirVus(R, A, B); for (const c in B.niv) if (!A.niv[c] || der(B, c) > der(A, c)) R.niv[c] = B.niv[c];
   for (const i in B.err) if (!A.err[i] ? !A.log.length || der(B, i.split(':')[0]) >= der(A, i.split(':')[0]) : B.err[i].d > A.err[i].d) R.err[i] = B.err[i];
   for (const c in B.rev) { R.rev[c] ||= {}; for (const k in B.rev[c]) { const a = R.rev[c][k], b = B.rev[c][k]; R.rev[c][k] = !a ? b : { ...(b.d > a.d ? b : a), n: Math.max(a.n, b.n), q: [...new Set([...a.q, ...b.q])] }; } }
   for (const c in B.et) R.et[c] = { ...B.et[c], ...A.et[c] };
@@ -69,7 +74,7 @@ function reunir(A, B, choix = {}) {
   if (A.plan && B.plan && A.plan.cree === B.plan.cree) R.plan.items.forEach(p => { if (B.plan.items.some(q => q.ok && q.d === p.d && q.t === p.t && q.id === p.id)) p.ok = 1; });
   R.tour = { b: Math.max(A.tour.b, B.tour.b), m: Math.max(A.tour.m, B.tour.m) };
   const cr = r => r.d + r.q + r.m, rs = new Set(A.rep.map(cr)); R.rep = [...A.rep, ...B.rep.filter(r => !rs.has(cr(r)))]; R.oral = { ...B.oral, ..._f(A.oral, (k, v) => v) };
-  if (!A.log.length && !Object.keys(A.seen).length) R.pref = B.pref;
+  if (!A.log.length && !aTrie(A)) R.pref = B.pref;
   return R;
 }
 /* Avant tout import, l'état de cet appareil est mis de côté. Sans copie possible, on n'importe pas. */

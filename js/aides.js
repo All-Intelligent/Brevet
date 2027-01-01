@@ -69,7 +69,7 @@ function entendu(l) {
 
 /* Aide de chaque page : une phrase ou deux, repliable, et désactivable dans Réglages. */
 const AIDES = {
-  matieres: 'Touche une matière, puis coche les chapitres vus en classe.',
+  matieres: 'Tout est coché au départ. Touche une matière, puis décoche les chapitres pas encore vus en classe.',
   matiere: 'La case : je l’ai vu en classe. La flèche : j’ouvre le chapitre.',
   nouveau: 'Coche ce que tu viens de voir en classe. Quelques questions vérifient ensuite que c’est bien compris.',
   evaluer: 'Choisis une matière. Réponds sans chercher ailleurs, même si tu hésites.',
@@ -103,10 +103,10 @@ A.aidec = e => { const ferme = e.parentElement.open; (S.pref.aidevu ||= {})[e.da
 /* Tutoriel : court, à passer quand on veut, à revoir dans Réglages. */
 const TUTO = [
   ['wow', 'Bonjour, moi c’est Baghera !', 'Je t’accompagne jusqu’au brevet. Je te montre l’application en huit petites étapes. Touche-moi quand tu veux : je ronronne.', null],
-  ['ok', '1. Coche ce que tu as vu', 'Dans Matières, coche les chapitres vus en classe. Je ne te questionne que sur ceux-là. Plus tard, touche « J’ai vu un nouveau chapitre » pour en ajouter.', 'list'],
+  ['ok', '1. Décoche ce que tu n’as pas vu', 'Dans Matières, tout est coché. Décoche les chapitres pas encore vus en classe : je ne te questionne que sur les autres. Plus tard, touche « J’ai vu un nouveau chapitre » pour les remettre.', 'list'],
   ['ok', '2. Fais une petite évaluation', 'Dix questions au maximum par matière. Ce n’est pas une note : c’est pour savoir par où commencer.', 'check'],
   ['ok', '3. Révise selon ton temps', 'Dans Réviser, choisis 5 minutes, 30 minutes ou une heure. Tu peux aussi ouvrir un chapitre : la fiche, le QCM, puis les exercices. À la fin d’un QCM, « Faire une autre série » te donne d’autres questions.', 'book'],
-  ['hm', '4. Aide-toi pendant les questions', 'Choisis ta réponse, puis touche « Valider » : avant, tu peux changer d’avis. Si tu vois « Plusieurs réponses possibles », coche toutes les bonnes : une case fausse retire des points. Un indice, une calculatrice ou un brouillon s’affichent quand ils sont utiles. Tu peux t’arrêter et reprendre plus tard.', 'calc'],
+  ['hm', '4. Aide-toi pendant les questions', 'Choisis ta réponse, puis touche « Valider » : avant, tu peux changer d’avis. Si tu vois « Plusieurs réponses possibles », coche toutes les bonnes : une case fausse retire des points. Une question sur un chapitre inconnu ? Touche « Pas encore vu en classe » : je la remplace. Un indice, une calculatrice ou un brouillon s’affichent quand ils sont utiles. Tu peux t’arrêter et reprendre plus tard.', 'calc'],
   ['ok', '5. Révise autrement', 'Dans Autrement, tes erreurs reviennent jusqu’à ce que tu les réussisses, et « Mes révisions » garde le rappel du cours de chacune. Tu y trouves aussi les fiches résumés, ton calendrier, l’oral et des mini-jeux. L’onglet Vidéos complète tes fiches.', 'bulb'],
   ['ok', '6. Entraîne-toi en vrai', 'Dans Brevet, les épreuves sont chronométrées et notées comme à l’examen. Commence par la première marche.', 'clock'],
   ['ok', '7. Regarde tes progrès', 'Dans Progrès, ton radar et ta courbe avancent avec toi. « Je suis prête » s’affiche quand une matière est solide.', 'bars'],

@@ -111,6 +111,44 @@ let n = 0, ko = 0, titre = ''; const ok = (c, t) => { n++; if (!c) { ko++; conso
     await p.context().close();
   });
 
+  await partie('Tout coché au départ, pas encore vu en classe', async () => {
+    const p = await ouvrir(), tot = await p.evaluate(() => Object.keys(CH).length), vusN = () => p.evaluate(() => Object.keys(S.seen).length);
+    const dlg = async x => { await p.click('.nonvu'); await p.click(`dialog.choixnv [data-x="${x}"]`); await p.waitForTimeout(60); }, neuf = () => p.evaluate(() => { S = VIDE(); S.ver = 2; S.pref.tuto = 1; Q = X = null; viderPauses(); toutCocher(); save(); });
+    ok(await vusN() === tot, 'tout est coché pour une nouvelle élève'); ok(/Décoche/.test(await p.textContent('.hero')), 'consigne de départ'); await p.reload(); ok(await vusN() === tot, 'toujours coché après rechargement');
+    await p.evaluate(() => { Object.keys(CH).forEach(c => cocher(c, false)); save(); }); await p.reload(); ok(await vusN() === 0, 'tout décocher est respecté');
+    await neuf(); await aller(p, 'evaluation/maths', 120); const c0 = await p.evaluate(() => [Q.it.id, Q.it.ch, Q.i]);
+    await dlg(''); ok(await p.evaluate(a => Q.it.id === a[0] && !!S.seen[a[1]], c0), 'annuler ne change rien');
+    await dlg('une'); ok(await p.evaluate(a => Q.it.id !== a[0] && Q.it.ch === a[1] && Q.i === a[2] && !!S.seen[a[1]] && !S.log.length, c0), 'une autre question du même chapitre, sans rien compter');
+    await dlg('tout'); ok(await p.evaluate(a => !S.seen[a[1]] && !!S.non[a[1]] && Q.it.ch !== a[1] && CH[Q.it.ch].mat === 'maths' && !S.log.length && !Object.keys(S.err).length, c0), 'chapitre retiré, question remplacée');
+    /* chaque type de série, jouée jusqu'au bout en retirant deux chapitres */
+    const r = await p.evaluate(async () => {
+      const pb = [], att = ms => new Promise(r => setTimeout(r, ms));
+      for (const h of ['evaluation/maths', 'evaluation/emc', 'qcm/thales', 'qcm/climat', 'automatismes/court', 'mission', 'erreurs', 'flash/5']) for (let t = 0; t < 6; t++) {
+        S = VIDE(); S.ver = 2; S.pref.tuto = 1; toutCocher(); Q = null; PAUSES.series = []; if (h === 'erreurs') ['thales', 'climat', 'regimes'].forEach(c => [0, 1, 2].forEach(i => { S.err[c + ':' + i] = { d: jour(), n: 0 }; }));
+        location.hash = '#/matieres'; await att(8); if (h === 'mission') A.mission(); else location.hash = '#/' + h; await att(12); const total = Q.total, retires = [], ids = [];
+        for (let k = 0; Q && !Q.termine && k < 30; k++) {
+          if (k === 1 || k === 3) { const c = Q.it.ch; retires.push(c); document.querySelector('.nonvu').click(); document.querySelector('dialog.choixnv [data-x=tout]').click(); await att(2); if (Q.termine) break; }
+          if (retires.includes(Q.it.ch)) pb.push(h + ' : question d’un chapitre retiré'); if (!S.seen[Q.it.ch]) pb.push(h + ' : chapitre non coché'); if (Q.it.id) ids.push(Q.it.id); repondre(1, { i: 0, v: '1', sel: [] }); suivante(); rendu(true);
+        }
+        if (total && (Q.res.length !== total || Q.i - 1 !== total)) pb.push(h + ' : ' + Q.res.length + ' réponses sur ' + total); if (new Set(ids).size !== ids.length) pb.push(h + ' : question répétée');
+        rendu(true); if (/undefined|NaN/.test(document.querySelector('#app').textContent)) pb.push(h + ' : bilan illisible');
+      } return pb;
+    }); [...new Set(r)].forEach(x => ok(0, x)); ok(!r.length, 'séries jouées jusqu’au bout');
+    /* pause, puis chapitre décoché à la main */
+    await neuf(); await aller(p, 'evaluation/svt', 120); const c1 = await p.evaluate(() => { repondre(1, { i: 0, sel: [] }); suivante(); return Q.it.ch; }); await aller(p, 'matieres', 60); await p.evaluate(c => { PAUSES.series[0].le = Date.now() - 1000; cocher(c, false); save(); }, c1); await p.reload(); await p.click('[data-act=serie]'); await p.waitForTimeout(80); ok(await p.evaluate(c => Q.it.ch !== c && Q.i === 2, c1), 'série reprise sans le chapitre décoché');
+    /* un seul chapitre coché : la série s'arrête proprement */
+    await neuf(); await p.evaluate(() => { Object.keys(CH).forEach(c => c !== 'thales' && cocher(c, false)); save(); }); await aller(p, 'matieres', 30); await aller(p, 'qcm/thales', 100); await dlg('tout'); ok(await p.evaluate(() => Q.termine === true && !S.log.length) && !/undefined|NaN/.test(await p.textContent('#app')), 'plus aucun chapitre : bilan vide');
+    /* chronomètre arrêté pendant la fenêtre */
+    await neuf(); await aller(p, 'flash/5', 100); const f0 = await p.evaluate(() => Q.fin - Date.now()); await p.click('.nonvu'); await p.waitForTimeout(1200); await p.click('dialog.choixnv [data-x=""]'); await p.waitForTimeout(60); ok(Math.abs(await p.evaluate(() => Q.fin - Date.now()) - f0) < 600, 'le chronomètre attend');
+    /* séance, exercices, calendrier et erreurs */
+    await neuf(); await p.evaluate(() => { Q = null; faireplan(); }); await aller(p, 'seance/30', 120); const s0 = await p.evaluate(() => S.seance.chs[0]); await aller(p, 'qcm/' + s0, 120); await dlg('tout'); ok(await p.evaluate(c => S.seance.chs.length === 1 && S.seance.chs[0] !== c && !S.plan.items.some(x => x.t === 'ch' && x.id === c), s0), 'séance et calendrier sans le chapitre');
+    await neuf(); await aller(p, 'exos/pythagore', 120); await dlg('une'); ok(await p.evaluate(() => X.id === 'pythagore' && X.i === 1 && !S.log.length), 'exercice changé'); await dlg('tout'); ok(await p.evaluate(() => X.id !== 'pythagore' && CH[X.id].mat === 'maths' && !S.seen.pythagore), 'exercices d’un autre chapitre');
+    ok(await p.evaluate(() => { S.err = { 'pythagore:1': { d: jour(), n: 0 } }; const a = erreursDues().length; cocher('pythagore', true); return a === 0 && erreursDues().length === 1; }), 'les erreurs d’un chapitre retiré attendent qu’il soit recoché');
+    /* transfert */
+    ok(await p.evaluate(() => { const d = f => { const x = S; S = VIDE(); toutCocher(); f?.(); const y = nettoyer(JSON.parse(JSON.stringify(S))); S = x; return y; }, A1 = d(), B1 = d(() => cocher('thales', false)), V = nettoyer({ seen: { thales: 1.7e12 }, log: [] }); const a = reunir(A1, B1), b = reunir(B1, A1), c = reunir(A1, V); return !a.seen.thales && !b.seen.thales && !!a.seen.climat && Object.keys(c.seen).join() === 'thales' && vierge(A1) && !vierge(B1); }), 'le choix de l’élève l’emporte au transfert');
+    await p.context().close();
+  });
+
   await partie('Plusieurs bonnes réponses', async () => {
     const p = await ouvrir(); await tout(p); const pose = (c, h = 'qcm') => p.evaluate(([c]) => { PAUSES.series = []; S.err = {}; S.rev = {}; const i = CONTENU[c].qcm.findIndex(q => q.multi), it = item(c, i); lancer({ titre: 'Essai', src: 'qcm', total: 1, next: fileListe([it]), ret: 'reviser' }); return it.choix.map(c => c[1]); }, [c]);
     /* chaque question est jouée une fois : tout cocher ne suffit pas, tout juste donne 100 % */
