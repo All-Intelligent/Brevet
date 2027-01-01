@@ -87,6 +87,7 @@ const AIDES = {
   resume: 'Lis une ligne, cache-la, puis redis-la. Pour les explications et l’exemple, ouvre la fiche complète.',
   schemas: 'Choisis un dessin. Il montre seulement les chapitres que tu as cochés.',
   schema: 'Choisis la légende du numéro en couleur. Tu peux toucher un autre numéro sur le dessin.',
+  labo: 'Prévois d’abord, sans peur de te tromper. Ensuite, ne change qu’un réglage à la fois et note tes mesures : le graphique se construit tout seul.',
   semaine: 'Ce bilan regarde les sept derniers jours. Tu décides de le garder pour toi ou de le partager.',
   methode: 'Ces méthodes servent dans plusieurs matières. Lis-en une avant de faire un exercice du même type.',
   oral: 'Prépare ta soutenance étape par étape, puis chronomètre-toi.',

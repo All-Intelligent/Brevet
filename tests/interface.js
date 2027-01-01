@@ -86,9 +86,24 @@ let n = 0, ko = 0, titre = ''; const ok = (c, t) => { n++; if (!c) { ko++; conso
     ok(await p.evaluate(t => J.t === t && J.p.filter(Boolean).length === 1, r.t), 'partie reprise après fermeture'); await p.context().close();
   });
 
+  await partie('Le labo', async () => {
+    const p = await ouvrir(); await tout(p);
+    const r = await p.evaluate(async () => {
+      const pb = [], q = s => document.querySelector(s), att = ms => new Promise(r => setTimeout(r, ms)); let nb = 0;
+      for (const E of LABO) for (const bon of [true, false]) {
+        nb++; location.hash = '#/labo'; await att(25); L = null; location.hash = '#/labo/' + E.id; await att(40); q('[data-act=labprev][data-i="1"]').click(); if (q('[data-act=labconc]')) pb.push('conclure trop tôt ' + E.id);
+        for (let z = 0; z < E.z.l.length; z++) { q(`[data-act=labz][data-i="${z}"]`).click(); for (let x = E.x.min; x <= E.x.max; x += E.x.pas) { const s = q('#labx'); s.value = x; s.dispatchEvent(new Event('input', { bubbles: true })); const y = E.f(x, E.z.l[z][1]); nb++; if (L.x !== x || !(y >= 0 && y <= E.y.max)) pb.push(`mesure ${E.id} ${x} ${y}`); if (/NaN|undefined|Infinity/.test(q('#labs').innerHTML)) pb.push('dessin ' + E.id + ' ' + x); q('[data-act=labnote]').click(); } }
+        const t = E.z.l.length * (Math.round((E.x.max - E.x.min) / E.x.pas) + 1); if (L.pts.length !== t || document.querySelectorAll('.labtab tbody tr').length !== t) pb.push('tableau ' + E.id); if (document.querySelectorAll('.labg > circle, .labg > rect, .labg > path[stroke="#fff"]').length !== t) pb.push('points du graphique ' + E.id); if (+q('#labx').value !== L.x) pb.push('curseur ' + E.id); q('[data-act=labnote]').click(); if (L.pts.length !== t) pb.push('mesure en double ' + E.id);
+        q(`[data-act=labconc][data-i="${bon ? 0 : 2}"]`).click(); if (!q('.cor.' + (bon ? 'ok' : 'ko'))) pb.push('conclusion ' + E.id); if (/undefined|NaN/.test(q('#app').textContent)) pb.push('texte ' + E.id);
+      }
+      if (S.log.length) pb.push('le labo ne doit rien noter'); return { pb, nb };
+    });
+    n += r.nb; r.pb.slice(0, 12).forEach(x => ok(0, x)); await p.context().close();
+  });
+
   for (const w of [320, 360, 1280]) await partie(`Toutes les pages à ${w} pixels de large`, async () => {
     const p = await ouvrir({ viewport: { width: w, height: 740 } }); await tout(p);
-    const H = await p.evaluate(court => [...TABS.map(t => t[0]), 'evaluer', 'oral', 'aide', 'semaine', 'revisions', 'jeux', 'schemas', ...Object.keys(MATIERES).flatMap(m => ['matiere/' + m, 'progres/' + m, 'resume/' + m, 'videos/' + m]), ...METHODES.map(m => 'methode/' + m.id), ...Object.keys(CH).filter((_, i) => !court || i % 4 === 0).flatMap(i => ['ch/' + i, 'fiche/' + i]), 'qcm/zzz', 'inconnu', '%E0%A4%A'], w !== 360);
+    const H = await p.evaluate(court => [...TABS.map(t => t[0]), 'evaluer', 'oral', 'aide', 'semaine', 'revisions', 'jeux', 'schemas', 'labo', ...LABO.map(x => 'labo/' + x.id), ...Object.keys(MATIERES).flatMap(m => ['matiere/' + m, 'progres/' + m, 'resume/' + m, 'videos/' + m]), ...METHODES.map(m => 'methode/' + m.id), ...Object.keys(CH).filter((_, i) => !court || i % 4 === 0).flatMap(i => ['ch/' + i, 'fiche/' + i]), 'qcm/zzz', 'inconnu', '%E0%A4%A'], w !== 360);
     for (const h of H) { await aller(p, h, 12); const t = await p.evaluate(() => ({ trop: document.documentElement.scrollWidth - innerWidth, x: /undefined|NaN|\[object/.test(document.querySelector('#app').textContent), v: document.querySelector('main')?.children.length })); ok(t.trop <= 0 && !t.x && t.v, h + ' ' + JSON.stringify(t)); }
     ok(await p.locator('#nav a:visible').count() === await p.evaluate(() => TABS.length), 'tous les onglets sont visibles'); await p.context().close();
   });

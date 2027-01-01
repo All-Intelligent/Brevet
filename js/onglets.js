@@ -38,7 +38,7 @@ document.addEventListener('dragstart', e => { if (glisse.id != null || e.target.
 
 /* Balayer : le doigt vers la gauche ouvre l'onglet suivant, vers la droite l'onglet précédent. Jamais pendant une activité.
    On ne prend pas la main sur : le bord de l'écran (retour d'Android), les zones qui défilent sur le côté, les champs, un texte sélectionné, un zoom. */
-const occupe = () => { const [r, a] = location.hash.slice(2).split('/'); return r === 'quiz' ? !!Q?.it : r === 'epreuve' ? ['cours', 'corr'].includes(S.exam[E?.k]?.etat) : r === 'exos' ? !!X : ['schema', 'jeu', 'nouveau', 'tuto', 'import'].includes(r) || (r === 'methode' && !!a) || !!O.t; };
+const occupe = () => { const [r, a] = location.hash.slice(2).split('/'); return r === 'quiz' ? !!Q?.it : r === 'epreuve' ? ['cours', 'corr'].includes(S.exam[E?.k]?.etat) : r === 'exos' ? !!X : ['schema', 'jeu', 'nouveau', 'tuto', 'import'].includes(r) || (['methode', 'labo'].includes(r) && !!a) || !!O.t; };
 const defile = e => { for (; e && e !== document.body; e = e.parentElement) if (e.scrollWidth > e.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return true; return false; };
 let bal = null;
 document.addEventListener('touchstart', e => {
