@@ -29,7 +29,7 @@ En local : `python3 -m http.server`, puis http://localhost:8000.
 
 ## Données
 
-Les réponses et les moyennes restent dans le navigateur de l’appareil, sauf choix contraire de la famille : avec le code familial de l’appli [Piano](https://github.com/All-Intelligent/Piano), les réponses et la progression se retrouvent sur un autre appareil (`js/serveur.js`, carte « Mes progrès sur un autre appareil » dans Réglages). Elles vont dans un carnet numéroté par élève, sur le serveur de la famille. N’y vont jamais : moyennes du bulletin, textes rédigés, notes de l’oral, signalements. Si un seul appareil a changé, il fait foi ; si les deux ont changé, leurs réponses sont réunies. Un bulletin PDF est lu sur place, puis oublié. **Ce dépôt est public : n’y déposer ni bulletin, ni photo, ni nom.**
+Les réponses et les moyennes restent dans le navigateur de l’appareil, sauf choix contraire de la famille : une fois « Autoriser la synchronisation » activé dans Réglages (désactivé par défaut), et avec le code familial de l’appli [Piano](https://github.com/All-Intelligent/Piano), les réponses et la progression se retrouvent sur un autre appareil (`js/serveur.js`, carte « Mes progrès sur un autre appareil » dans Réglages). Elles vont dans un carnet numéroté par élève, sur le serveur de la famille. N’y vont jamais : moyennes du bulletin, textes rédigés, notes de l’oral, signalements. Si un seul appareil a changé, il fait foi ; si les deux ont changé, leurs réponses sont réunies. Un bulletin PDF est lu sur place, puis oublié. **Ce dépôt est public : n’y déposer ni bulletin, ni photo, ni nom.**
 
 ## Modifier
 
