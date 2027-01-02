@@ -224,6 +224,48 @@ let n = 0, ko = 0, titre = ''; const ok = (c, t) => { n++; if (!c) { ko++; conso
     await touche(); await p.waitForTimeout(100); ok(await nb() === 0, 'rendu quand on désactive'); await p.context().close();
   });
 
+  await partie('Progrès sur un autre appareil', async () => {
+    /* faux serveur familial, avec les mêmes règles que celui de l'appli Piano : code, versions, conflits */
+    const C = {}, envois = [], CODE = 'chat-tigré-au-piano'; let refus = 0;
+    const faux = async r => {
+      const q = r.request(), u = new URL(q.url()), n = u.pathname.split('/')[3], rep = (s, x) => r.fulfill({ status: s, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: JSON.stringify(x) });
+      if (decodeURIComponent((q.headers().authorization || '').slice(7)) !== CODE) return rep(401, { erreur: 'code' });
+      if (!n) return rep(200, { carnets: Object.keys(C).map(k => ({ n: +k, v: C[k].v, t: C[k].t, r: C[k].r })) });
+      if (q.method() === 'GET') return C[n] ? rep(200, C[n]) : rep(404, { erreur: 'absent' });
+      if (q.method() === 'DELETE') { delete C[n]; return rep(200, {}); }
+      const base = +u.searchParams.get('base'); if ((C[n]?.v || 0) !== base) { refus++; return rep(409, { erreur: 'conflit', v: C[n]?.v || 0 }); }
+      C[n] = { v: base + 1, t: Date.now(), r: +u.searchParams.get('r'), doc: q.postData() }; envois.push(q.postData()); return rep(200, { v: base + 1 });
+    };
+    const appareil = async () => { const p = await ouvrir(); await p.route('https://piano.all-intelligent.workers.dev/**', faux); await tout(p); await aller(p, 'reglages', 80); return p; };
+    const sync = async p => { await p.evaluate(() => SY.sync(true)); await p.waitForTimeout(60); }, lire = (p, f, x) => p.evaluate(f, x), entre = async (p, n) => { await p.evaluate(() => { document.querySelector('#srvcode').closest('details').open = true; }); await p.fill('#srvcode', CODE); await p.click('[data-act=srventre]'); await p.waitForTimeout(150); if (n !== undefined) { await p.click(n ? `[data-act=srvprend][data-n="${n}"]` : '[data-act=srvprend]:not([data-n])'); await p.waitForTimeout(150); } };
+    const rep = (p, id, s, d = 0) => p.evaluate(([id, s, d]) => { const it = itemId(id); noter(it, s, 'qcm'); S.log.at(-1).d += d; save(); }, [id, s, d]);
+    const A1 = await appareil(), k = await lire(A1, () => BREVETS.flatMap(b => b.epreuves.map(e => b.id + '/' + e.id)).slice(0, 2));
+    await A1.evaluate(k => { S.notes.maths = { v: 11.5, d: jour(), h: [] }; S.oral.p1 = 'Textesecret oral'; S.oral.plan = 1; S.rep.push({ q: 'Signalementsecret', m: 'x', d: jour() }); S.exam[k[0]] = { etat: 'fini', rest: 0, part: 0, aide: 0, pause: 0, rep: { '0-0': 'Textesecret écrit' }, pts: { '0-0': 1 }, fin: 1000 }; S.exam[k[1]] = { etat: 'cours', rest: 500, part: 0, aide: 0, pause: 1, rep: { '0-0': 'Textesecret en cours' }, pts: {} }; save(); }, k);
+    await rep(A1, 'relatifs:0', 0); await rep(A1, 'relatifs:1', 1);
+    await A1.evaluate(() => { document.querySelector('#srvcode').closest('details').open = true; }); await A1.fill('#srvcode', 'faux'); await A1.click('[data-act=srventre]'); await A1.waitForTimeout(120); ok(/pas le bon/.test(await A1.innerText('#app')) && await A1.inputValue('#srvcode') === 'faux' && !envois.length, 'mauvais code refusé, saisie gardée');
+    await entre(A1); ok(envois.length === 1 && C[1].r === 2 && /Élève 1/.test(await A1.innerText('#app')), 'premier envoi'); ok(!/secret|11\.5/i.test(envois.join()) && !/"(notes|oral|pref|rep":\[)/.test(envois.join()), 'ni moyennes, ni textes, ni signalements dans l’envoi');
+    /* second appareil, vierge : il reçoit tout, sans toucher à ses réglages ; l'épreuve finie s'ouvre sans les textes */
+    const B1 = await appareil(); await B1.evaluate(() => { S.pref.heure = '18:15'; save(); }); await entre(B1, 1); const b = await lire(B1, k => ({ log: S.log.length, err: Object.keys(S.err), ex: S.exam[k[0]]?.etat, en: S.exam[k[1]], h: S.pref.heure, n: Object.keys(S.notes).length }), k); ok(b.log === 2 && b.err.join() === 'relatifs:0' && b.ex === 'fini' && !b.en && b.h === '18:15' && !b.n, 'second appareil : ' + JSON.stringify(b));
+    await aller(B1, 'epreuve/' + k[0], 80); ok(!/undefined|NaN/.test(await B1.innerText('#app')), 'épreuve reçue lisible'); await aller(B1, 'reglages', 60);
+    /* erreur corrigée, rappel remis à revoir, case décochée : ce qui se défait ne revient pas */
+    await B1.evaluate(() => { S.err['relatifs:0'] = { d: jour(), n: 2 }; }); await rep(B1, 'relatifs:0', 1, 5); await sync(B1); await sync(A1); ok(await lire(A1, () => !S.err['relatifs:0'] && S.log.length === 3), 'erreur corrigée ailleurs');
+    await A1.evaluate(() => { const c = Object.keys(S.rev)[0], x = Object.values(S.rev[c] ||= {})[0]; x.ok = 1; save(); }); await sync(A1); await sync(B1); ok(await lire(B1, () => Object.values(Object.values(S.rev)[0])[0].ok === 1), 'rappel su ailleurs'); await B1.evaluate(() => { delete Object.values(Object.values(S.rev)[0])[0].ok; save(); }); await sync(B1); await sync(A1); await sync(B1); ok(await lire(A1, () => !Object.values(Object.values(S.rev)[0])[0].ok), 'rappel remis à revoir');
+    ok(await lire(A1, k => S.exam[k[0]].rep['0-0'] === 'Textesecret écrit' && S.exam[k[1]].rep['0-0'] === 'Textesecret en cours' && S.notes.maths.v === 11.5 && S.oral.p1 === 'Textesecret oral', k), 'textes et moyennes intacts sur le premier appareil');
+    /* les deux avancent chacun de leur côté : rien ne se perd, puis plus rien ne part */
+    for (let t = 0; t < 6; t++) { for (const [p, d] of [[A1, 10], [B1, 20]]) for (let j = 0; j < 4; j++) await rep(p, ['relatifs', 'racine', 'climat'][(t + j) % 3] + ':' + (j * 2 + t) % 9, (t * 7 + j * 3 + d) % 4 > 1 ? 1 : 0, d * (t + 1) * 97 + j); if (t % 2) await A1.evaluate(c => { etape(c, 'f'); }, 'climat'); await sync(A1); await sync(B1); await sync(A1); await sync(B1); }
+    const x = await lire(A1, () => texteStable(extraitSrv(S))), y = await lire(B1, () => texteStable(extraitSrv(S))); ok(x === y && await lire(A1, () => S.log.length) === 3 + 48, 'deux appareils identiques'); const avant = envois.length; for (const p of [A1, B1, A1, B1]) await sync(p); ok(envois.length === avant, 'aucun envoi inutile');
+    /* en même temps : le refus du serveur n'efface rien */
+    await rep(A1, 'racine:1', 1, 9000); await rep(B1, 'racine:2', 1, 9500); await Promise.all([A1.evaluate(() => SY.sync()), B1.evaluate(() => SY.sync())]); await sync(A1); await sync(B1); await sync(A1); ok(await lire(A1, () => S.log.length) === 53 && await lire(B1, () => S.log.length) === 53, 'envois simultanés');
+    /* pendant une série : l'envoi part, l'écran ne bouge pas */
+    await rep(B1, 'climat:3', 1, 9900); await sync(B1); await aller(A1, 'qcm/relatifs', 80); await rep(A1, 'climat:4', 1, 9950); const ecran = await A1.innerText('#app'); await sync(A1); ok(JSON.parse(C[1].doc).log.length === 55 && await lire(A1, () => S.log.length) === 54 && await A1.innerText('#app') === ecran, 'série non dérangée'); await aller(A1, 'reglages', 60); await sync(A1); ok(await lire(A1, () => S.log.length) === 55, 'nouveautés prises ensuite');
+    /* un autre élève de la famille a son propre carnet ; des données hostiles sont écartées */
+    const D1 = await appareil(); await entre(D1, 0); ok(C[2] && await lire(D1, () => S.log.length) === 0, 'deuxième élève séparé'); C[2].v++; C[2].doc = JSON.stringify({ log: [{ d: 5, c: '<img src=x onerror=alert(1)>', s: 1 }, { d: 6, c: 'relatifs', k: 'ca', s: 1, src: '<b>', n: 1 }], err: { '<i>:1': { d: 'x' } }, seen: [], rev: { relatifs: { p: { d: 1, n: 1, q: 'x' } } }, plan: 7 }); await sync(D1); ok(await lire(D1, () => S.log.length === 1 && !Object.keys(S.err).length), 'données relues'); for (const h of ['progres', 'erreurs', 'revisions', 'reglages']) await aller(D1, h, 40);
+    /* effacer ici ne revient pas du serveur ; effacer du serveur ne vide pas les appareils */
+    await D1.evaluate(() => { O.raz = 1; A.raz(); }); await D1.waitForTimeout(100); ok(await lire(D1, () => !SY.F && !S.log.length) && C[2], 'effacement local, appareil déconnecté');
+    await A1.evaluate(() => { SY.E.efface = true; return SY.efface(); }); ok(!C[1] && await lire(A1, () => !SY.F && S.log.length === 55), 'effacé du serveur'); await sync(B1); ok(await lire(B1, () => !SY.F && S.log.length === 54) && !C[1], 'l’autre appareil se déconnecte sans rien perdre ni renvoyer');
+    for (const p of [A1, B1, D1]) await p.context().close();
+  });
+
   await partie('Hors connexion', async () => {
     const p = await ouvrir({ serviceWorkers: 'allow' }); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(1500); await p.context().setOffline(true); await p.reload(); await p.waitForTimeout(500);
     ok(await p.locator('main').count() === 1, 'l’application s’ouvre sans internet');
