@@ -225,11 +225,14 @@ let n = 0, ko = 0, titre = ''; const ok = (c, t) => { n++; if (!c) { ko++; conso
   });
 
   await partie('Progrès sur un autre appareil', async () => {
-    /* faux serveur familial, avec les mêmes règles que celui de l'appli Piano : code, versions, conflits */
-    const C = {}, envois = [], CODE = 'chat-tigré-au-piano'; let refus = 0;
+    /* faux serveur familial, avec les mêmes règles que le vrai (dépôt Piano, dossier serveur) : code propre à l'appli, versions, conflits */
+    const C = {}, envois = [], ADMIN = 'clé du grenier 42'; let refus = 0, CODE = '';
     const faux = async r => {
       const q = r.request(), u = new URL(q.url()), n = u.pathname.split('/')[3], rep = (s, x) => r.fulfill({ status: s, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: JSON.stringify(x) });
-      if (decodeURIComponent((q.headers().authorization || '').slice(7)) !== CODE) return rep(401, { erreur: 'code' });
+      const jeton = decodeURIComponent((q.headers().authorization || '').slice(7));
+      if (n === 'code') { if (jeton !== ADMIN) return rep(401, { erreur: 'admin' }); CODE = JSON.parse(q.postData()).code; return rep(200, {}); }
+      if (!CODE) return rep(404, { erreur: 'appli-sans-code' });
+      if (jeton !== CODE) return rep(401, { erreur: 'code' });
       if (!n) return rep(200, { carnets: Object.keys(C).map(k => ({ n: +k, v: C[k].v, t: C[k].t, r: C[k].r })) });
       if (q.method() === 'GET') return C[n] ? rep(200, C[n]) : rep(404, { erreur: 'absent' });
       if (q.method() === 'DELETE') { delete C[n]; return rep(200, {}); }
@@ -239,16 +242,18 @@ let n = 0, ko = 0, titre = ''; const ok = (c, t) => { n++; if (!c) { ko++; conso
     const appareil = async (permis = 1) => { const p = await ouvrir(); await p.route('https://piano.all-intelligent.workers.dev/**', faux); await tout(p); await aller(p, 'reglages', 80); if (permis) await p.evaluate(() => SY.autorise(true)); return p; };
     const sync = async p => { await p.evaluate(() => SY.sync(true)); await p.waitForTimeout(60); }, lire = (p, f, x) => p.evaluate(f, x), entre = async (p, n) => { await p.evaluate(() => { document.querySelector('#srvcode').closest('details').open = true; }); await p.fill('#srvcode', CODE); await p.click('[data-act=srventre]'); await p.waitForTimeout(150); if (n !== undefined) { await p.click(n ? `[data-act=srvprend][data-n="${n}"]` : '[data-act=srvprend]:not([data-n])'); await p.waitForTimeout(150); } };
     const rep = (p, id, s, d = 0) => p.evaluate(([id, s, d]) => { const it = itemId(id); noter(it, s, 'qcm'); S.log.at(-1).d += d; save(); }, [id, s, d]);
-    const A1 = await appareil(), k = await lire(A1, () => BREVETS.flatMap(b => b.epreuves.map(e => b.id + '/' + e.id)).slice(0, 2));
-    await A1.evaluate(k => { S.notes.maths = { v: 11.5, d: jour(), h: [] }; S.oral.p1 = 'Textesecret oral'; S.oral.plan = 1; S.rep.push({ q: 'Signalementsecret', m: 'x', d: jour() }); S.exam[k[0]] = { etat: 'fini', rest: 0, part: 0, aide: 0, pause: 0, rep: { '0-0': 'Textesecret écrit' }, pts: { '0-0': 1 }, fin: 1000 }; S.exam[k[1]] = { etat: 'cours', rest: 500, part: 0, aide: 0, pause: 1, rep: { '0-0': 'Textesecret en cours' }, pts: {} }; save(); }, k);
-    await rep(A1, 'relatifs:0', 0); await rep(A1, 'relatifs:1', 1);
     /* par défaut, rien ne part : ni sans code, ni avec un code déjà enregistré par une version précédente */
     { const Z1 = await appareil(0); let appels = 0; Z1.on('request', q => { if (/workers\.dev/.test(q.url())) appels++; }); const ouvre = () => Z1.evaluate(() => { document.querySelector('[data-act=srvok]').closest('details').open = true; });
       ok(await lire(Z1, () => !SY.permis) && await Z1.locator('#srvcode').count() === 0 && await Z1.locator('[data-act=srvok][aria-checked=false]').count() === 1, 'synchronisation désactivée par défaut');
-      await Z1.evaluate(() => localStorage.setItem(CLE + '-serveur', JSON.stringify({ code: 'x', n: 1, v: 1, h: '' }))); await Z1.reload(); await Z1.waitForTimeout(1900); await aller(Z1, 'reglages', 80); await Z1.evaluate(() => { dispatchEvent(new Event('online')); return SY.sync(true); }); ok(!appels && await lire(Z1, () => !!SY.F && !SY.actif), 'appareil déjà relié : rien ne part sans accord');
+      await Z1.evaluate(() => localStorage.setItem(CLE + '-serveur', JSON.stringify({ code: 'x', n: 1, v: 1, h: '', p: 1 }))); await Z1.reload(); await Z1.waitForTimeout(1900); await aller(Z1, 'reglages', 80); await Z1.evaluate(() => { dispatchEvent(new Event('online')); return SY.sync(true); }); ok(!appels && await lire(Z1, () => !!SY.F && !SY.actif), 'appareil déjà relié : rien ne part sans accord');
       await ouvre(); await Z1.click('[data-act=srvok]'); await Z1.waitForTimeout(200); ok(appels > 0 && await lire(Z1, () => SY.permis), 'accord donné dans les réglages'); await Z1.evaluate(() => { SY.sort(); }); ok(await lire(Z1, () => !SY.permis && !SY.F), 'déconnecter désactive la synchronisation'); await Z1.context().close(); }
-    await A1.evaluate(() => { document.querySelector('#srvcode').closest('details').open = true; }); await A1.fill('#srvcode', 'faux'); await A1.click('[data-act=srventre]'); await A1.waitForTimeout(120); ok(/pas le bon/.test(await A1.innerText('#app')) && await A1.inputValue('#srvcode') === 'faux' && !envois.length, 'mauvais code refusé, saisie gardée');
-    await entre(A1); ok(envois.length === 1 && C[1].r === 2 && /Élève 1/.test(await A1.innerText('#app')), 'premier envoi'); ok(!/secret|11\.5/i.test(envois.join()) && !/"(notes|oral|pref|rep":\[)/.test(envois.join()), 'ni moyennes, ni textes, ni signalements dans l’envoi');
+    const A1 = await appareil(), k = await lire(A1, () => BREVETS.flatMap(b => b.epreuves.map(e => b.id + '/' + e.id)).slice(0, 2));
+    await A1.evaluate(k => { S.notes.maths = { v: 11.5, d: jour(), h: [] }; S.oral.p1 = 'Textesecret oral'; S.oral.plan = 1; S.rep.push({ q: 'Signalementsecret', m: 'x', d: jour() }); S.exam[k[0]] = { etat: 'fini', rest: 0, part: 0, aide: 0, pause: 0, rep: { '0-0': 'Textesecret écrit' }, pts: { '0-0': 1 }, fin: 1000 }; S.exam[k[1]] = { etat: 'cours', rest: 500, part: 0, aide: 0, pause: 1, rep: { '0-0': 'Textesecret en cours' }, pts: {} }; save(); }, k);
+    await rep(A1, 'relatifs:0', 0); await rep(A1, 'relatifs:1', 1);
+    await A1.evaluate(() => { document.querySelector('#srvcode').closest('details').open = true; }); await A1.fill('#srvcode', 'faux'); await A1.click('[data-act=srventre]'); await A1.waitForTimeout(120); ok(/pas encore de code/.test(await A1.innerText('#app')) && await A1.inputValue('#srvcode') === 'faux' && !envois.length, 'mauvais code refusé, saisie gardée');
+    /* un parent crée le code de l'appli ; le code administrateur n'est pas gardé ; le code du piano, présent sur le même appareil, n'est jamais utilisé */
+    await A1.evaluate(() => { localStorage['piano-famille'] = JSON.stringify({ code: 'code-du-piano-99' }); }); await A1.click('[data-act=srvparent]'); const neuf = await A1.inputValue('#srvneuf'); await A1.fill('#srvadm', 'faux'); await A1.click('[data-act=srvcree]'); await A1.waitForTimeout(120); ok(/administrateur/.test(await A1.innerText('#app')) && !CODE && await A1.inputValue('#srvneuf') === neuf && /^[a-z]+(-[a-z]+){3}-\d\d$/.test(neuf), 'mauvais code administrateur'); await A1.fill('#srvadm', ADMIN); await A1.click('[data-act=srvcree]'); await A1.waitForTimeout(200); ok(CODE === neuf && (await A1.innerText('#app')).includes(neuf) && await A1.evaluate(a => !JSON.stringify({ ...localStorage }).includes(a), ADMIN), 'code créé et affiché');
+    ok(envois.length === 1 && C[1].r === 2 && /Élève 1/.test(await A1.innerText('#app')), 'premier envoi'); ok(!/secret|11\.5/i.test(envois.join()) && !/"(notes|oral|pref|rep":\[)/.test(envois.join()), 'ni moyennes, ni textes, ni signalements dans l’envoi');
     /* second appareil, vierge : il reçoit tout, sans toucher à ses réglages ; l'épreuve finie s'ouvre sans les textes */
     const B1 = await appareil(); await B1.evaluate(() => { S.pref.heure = '18:15'; save(); }); await entre(B1, 1); const b = await lire(B1, k => ({ log: S.log.length, err: Object.keys(S.err), ex: S.exam[k[0]]?.etat, en: S.exam[k[1]], h: S.pref.heure, n: Object.keys(S.notes).length }), k); ok(b.log === 2 && b.err.join() === 'relatifs:0' && b.ex === 'fini' && !b.en && b.h === '18:15' && !b.n, 'second appareil : ' + JSON.stringify(b));
     await aller(B1, 'epreuve/' + k[0], 80); ok(!/undefined|NaN/.test(await B1.innerText('#app')), 'épreuve reçue lisible'); await aller(B1, 'reglages', 60);
@@ -268,6 +273,8 @@ let n = 0, ko = 0, titre = ''; const ok = (c, t) => { n++; if (!c) { ko++; conso
     /* effacer ici ne revient pas du serveur ; effacer du serveur ne vide pas les appareils */
     await D1.evaluate(() => { O.raz = 1; A.raz(); }); await D1.waitForTimeout(100); ok(await lire(D1, () => !SY.F && !S.log.length) && C[2], 'effacement local, appareil déconnecté');
     await A1.evaluate(() => { SY.E.efface = true; return SY.efface(); }); ok(!C[1] && await lire(A1, () => !SY.F && S.log.length === 55), 'effacé du serveur'); await sync(B1); ok(await lire(B1, () => !SY.F && S.log.length === 54) && !C[1], 'l’autre appareil se déconnecte sans rien perdre ni renvoyer');
+    /* une connexion d'avant, faite avec le code du piano, est oubliée sans rien perdre */
+    await B1.evaluate(() => { localStorage[CLE + '-serveur'] = JSON.stringify({ code: 'x', n: 1, v: 3, h: 'z' }); }); await B1.reload(); await B1.waitForTimeout(200); ok(await lire(B1, () => !SY.F && !localStorage[CLE + '-serveur'] && S.log.length === 54), 'ancien code oublié');
     for (const p of [A1, B1, D1]) await p.context().close();
   });
 
