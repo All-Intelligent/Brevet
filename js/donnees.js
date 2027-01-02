@@ -1,5 +1,5 @@
 /* Version, fichier d'agenda (.ics) et fichier de transfert des progrès. Aucun envoi ici : tout se passe sur l'appareil. Le seul envoi, facultatif, est dans serveur.js. */
-const APP = { v: '4.9', d: '2027-01-02' }; /* à changer à chaque publication, avec VERSION dans sw.js */
+const APP = { v: '4.9.1', d: '2027-01-02' }; /* à changer à chaque publication, avec VERSION dans sw.js */
 
 /* Agenda : un événement par jour de révision, et un par épreuve blanche. L'identifiant ne change pas d'un fichier à l'autre. */
 const icsTexte = t => String(t).replace(/\\/g, '\\\\').replace(/([;,])/g, '\\$1').replace(/\r?\n/g, '\\n');
